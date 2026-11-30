@@ -27,6 +27,7 @@ public class PaletteScrollBar : Control
     Point pointer;
     int grabbedAt;
     int wheel;
+    ScrollBarAutomation? automation;
 
     /// <summary>
     /// Raised when the user moves the bar, and not by <see cref="Apply"/>.
@@ -82,13 +83,18 @@ public class PaletteScrollBar : Control
             return;
         }
 
+        var moved = Value != value;
         this.total = total;
         this.page = page;
         Value = value;
         Invalidate();
+        if (moved)
+        {
+            NotifyValue();
+        }
     }
 
-    bool Horizontal => orientation == Orientation.Horizontal;
+    internal bool Horizontal => orientation == Orientation.Horizontal;
 
     /// <summary>
     /// How thick Windows has a bar on the display it is on, whatever docks or rescales this one.
@@ -335,10 +341,20 @@ public class PaletteScrollBar : Control
         Wheel(Mirrored ? delta : -delta);
 
     const int horizontalWheel = 0x020E;
+    const int getObject = 0x003D;
 
-    // WinForms raises nothing for the sideways wheel
     protected override void WndProc(ref Message m)
     {
+        // Only the low half says which object, and a sender may not have extended its sign
+        if (m.Msg == getObject &&
+            (int) (long) m.LParam == Uia.RootObject)
+        {
+            automation ??= new(this);
+            m.Result = automation.Answer(m.WParam, m.LParam);
+            return;
+        }
+
+        // WinForms raises nothing for the sideways wheel
         if (m.Msg == horizontalWheel &&
             Horizontal)
         {
@@ -357,7 +373,7 @@ public class PaletteScrollBar : Control
         Invalidate();
     }
 
-    void Step(ScrollBarPart part)
+    internal void Step(ScrollBarPart part)
     {
         switch (part)
         {
@@ -386,7 +402,97 @@ public class PaletteScrollBar : Control
 
         Value = value;
         Invalidate();
+        NotifyValue();
         Scrolled?.Invoke(value);
+    }
+
+    /// <summary>
+    /// What a screen reader is shown of the bar, from the end it starts at.
+    /// </summary>
+    internal static readonly ScrollBarPart[] Parts =
+    [
+        ScrollBarPart.BackArrow,
+        ScrollBarPart.BeforeThumb,
+        ScrollBarPart.Thumb,
+        ScrollBarPart.AfterThumb,
+        ScrollBarPart.ForwardArrow
+    ];
+
+    internal int PageSize => page;
+
+    internal void MoveBy(int change) =>
+        Set(Value + change);
+
+    /// <summary>
+    /// Where a part is on the control, and empty where it has no room.
+    /// </summary>
+    internal Rectangle PartBounds(ScrollBarPart part)
+    {
+        var start = ThumbStart;
+        var end = start + ThumbLength;
+        var last = Length - ArrowLength;
+        var (from, to) = part switch
+        {
+            ScrollBarPart.BackArrow => (0, ArrowLength),
+            ScrollBarPart.BeforeThumb => (ArrowLength, start),
+            ScrollBarPart.Thumb => (start, end),
+            ScrollBarPart.AfterThumb => (end, last),
+            _ => (last, Length)
+        };
+        if (to <= from)
+        {
+            return Rectangle.Empty;
+        }
+
+        return Place(from, to - from, 0, Breadth);
+    }
+
+    /// <summary>
+    /// As the native bar names them, by the way each moves what is on screen.
+    /// </summary>
+    internal string PartName(ScrollBarPart part)
+    {
+        if (part == ScrollBarPart.Thumb)
+        {
+            return "Position";
+        }
+
+        var back = part is ScrollBarPart.BackArrow or ScrollBarPart.BeforeThumb;
+        var arrow = part is ScrollBarPart.BackArrow or ScrollBarPart.ForwardArrow;
+        if (Horizontal)
+        {
+            var left = back != Mirrored;
+            return $"{(arrow ? "Column" : "Page")} {(left ? "left" : "right")}";
+        }
+
+        return $"{(arrow ? "Line" : "Page")} {(back ? "up" : "down")}";
+    }
+
+    protected override AccessibleObject CreateAccessibilityInstance() =>
+        new ScrollBarAccessibleObject(this);
+
+    void NotifyValue()
+    {
+        if (!IsHandleCreated)
+        {
+            return;
+        }
+
+        AccessibilityNotifyClients(AccessibleEvents.ValueChange, -1);
+        // Only once something has asked for it, or every scroll of an app nothing is reading
+        // would load UI Automation
+        automation?.RaiseValue();
+    }
+
+    protected override void OnHandleDestroyed(EventArgs e)
+    {
+        if (automation is not null)
+        {
+            ScrollBarAutomation.Release(Handle);
+            automation = null;
+        }
+
+        base.OnHandleDestroyed(e);
     }
 
     protected override void OnMouseDown(MouseEventArgs e)

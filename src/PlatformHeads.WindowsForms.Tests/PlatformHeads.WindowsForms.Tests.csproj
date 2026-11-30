@@ -16,6 +16,8 @@
     <Using Include="System.Runtime.InteropServices" />
     <Using Include="System.Windows.Forms" />
     <ProjectReference Include="..\PlatformHeads.WindowsForms\PlatformHeads.WindowsForms.csproj" />
+    <!-- For UIAutomationClient, which the scroll bar is asked through. -->
+    <FrameworkReference Include="Microsoft.WindowsDesktop.App.WPF" />
     <PackageReference Include="ProjectDefaults" PrivateAssets="all" />
     <PackageReference Include="TUnit" />
     <PackageReference Include="Verify.TUnit" />
