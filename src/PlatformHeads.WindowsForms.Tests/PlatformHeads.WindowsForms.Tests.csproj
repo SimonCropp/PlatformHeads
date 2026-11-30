@@ -18,6 +18,7 @@
     <ProjectReference Include="..\PlatformHeads.WindowsForms\PlatformHeads.WindowsForms.csproj" />
     <PackageReference Include="ProjectDefaults" PrivateAssets="all" />
     <PackageReference Include="TUnit" />
+    <PackageReference Include="Verify.TUnit" />
     <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
   </ItemGroup>
 </Project>

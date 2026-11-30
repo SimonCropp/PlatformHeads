@@ -10,5 +10,7 @@ public static class ModuleInitializer
     {
         Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException, threadScope: false);
         FormsApp.Configure(HighDpiMode.DpiUnaware, SystemColorMode.Classic);
+        // Effectively the same pixels: at the default 0.98, a mostly flat picture hides a lost arrow.
+        VerifierSettings.UseSsimForPng(0.9999);
     }
 }

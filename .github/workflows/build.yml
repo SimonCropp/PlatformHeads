@@ -68,6 +68,15 @@ jobs:
       - name: Test
         run: dotnet test --solution src/PlatformHeads.slnx --configuration ${{ env.CONFIGURATION }} --no-build --no-restore
 
+      # What a snapshot test drew, where that is not what it was to
+      - name: Upload received
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: received-${{ matrix.os }}
+          path: "src/**/*.received.*"
+          if-no-files-found: ignore
+
       - name: Upload package
         if: runner.os == 'Windows'
         uses: actions/upload-artifact@v7
