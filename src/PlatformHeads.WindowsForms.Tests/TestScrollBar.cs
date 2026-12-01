@@ -8,6 +8,9 @@ sealed class TestScrollBar(Func<ScrollBarPalette> palette, Orientation orientati
     public new void Press(Point point) =>
         base.Press(point);
 
+    public new void PressWithShift(Point point) =>
+        base.PressWithShift(point);
+
     public new void MoveTo(Point point) =>
         base.MoveTo(point);
 

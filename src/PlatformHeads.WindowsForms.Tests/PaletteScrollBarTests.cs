@@ -85,6 +85,77 @@ public class PaletteScrollBarTests
         await Assert.That(bar.Value).IsEqualTo(0);
     }
 
+    // The thumb's middle comes to the pointer, both ways along the track, and is then dragged.
+    [Test]
+    [Arguments(Orientation.Vertical, false)]
+    [Arguments(Orientation.Horizontal, false)]
+    [Arguments(Orientation.Horizontal, true)]
+    public async Task ShiftOnTheTrackBringsTheThumbThere(Orientation orientation, bool mirrored)
+    {
+        using var bar = new TestScrollBar(() => dark, orientation)
+        {
+            RightToLeft = mirrored ? RightToLeft.Yes : RightToLeft.No,
+            Size = new(400, 400)
+        };
+        bar.Apply(10_000, 100, 0);
+        var moves = Moves(bar);
+
+        Point At(int along)
+        {
+            if (mirrored)
+            {
+                return new(bar.Width - 1 - along, 5);
+            }
+
+            if (orientation == Orientation.Horizontal)
+            {
+                return new(along, 5);
+            }
+
+            return new(5, along);
+        }
+
+        var middle = At(200);
+        await Assert.That(bar.Hit(middle)).IsEqualTo(ScrollBarPart.AfterThumb);
+        bar.PressWithShift(middle);
+        await Assert.That(moves.Count).IsEqualTo(1);
+        await Assert.That(bar.Value).IsBetween(4900, 5000);
+        await Assert.That(bar.Hit(middle)).IsEqualTo(ScrollBarPart.Thumb);
+
+        // Held, it moves nothing by itself, and follows the pointer.
+        bar.Repeat();
+        await Assert.That(moves.Count).IsEqualTo(1);
+        bar.MoveTo(At(300));
+        await Assert.That(bar.Value).IsGreaterThan(7000);
+        bar.Release();
+
+        // Back along the track, and past the end.
+        bar.PressWithShift(middle);
+        await Assert.That(bar.Value).IsBetween(4900, 5000);
+        bar.Release();
+        bar.PressWithShift(At(399 - Math.Min(bar.Width, bar.Height)));
+        await Assert.That(bar.Value).IsEqualTo(bar.MaxValue);
+        bar.Release();
+    }
+
+    [Test]
+    public async Task ShiftElsewhereIsAPress()
+    {
+        using var bar = Bar(value: 10);
+        bar.PressWithShift(new(5, 3));
+        bar.Repeat();
+        bar.Release();
+        await Assert.That(bar.Value).IsEqualTo(8);
+
+        bar.Apply(100, 20, 0);
+        var grab = new Point(5, bar.Width + 5);
+        await Assert.That(bar.Hit(grab)).IsEqualTo(ScrollBarPart.Thumb);
+        bar.PressWithShift(grab);
+        await Assert.That(bar.Value).IsEqualTo(0);
+        bar.MoveTo(new(5, 10_000));
+        await Assert.That(bar.Value).IsEqualTo(80);
+    }
+
     // The small deltas of a touchpad, each less than a step.
     [Test]
     public async Task PartWheelNotchesAddUp()

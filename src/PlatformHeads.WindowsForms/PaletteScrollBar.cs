@@ -270,6 +270,24 @@ public class PaletteScrollBar : Control
         repeat.Start();
     }
 
+    /// <summary>
+    /// A press with Shift held, which on the track brings the thumb's middle to the pointer and
+    /// holds it there to drag, as the native bar does. On any other part it is a press.
+    /// </summary>
+    protected void PressWithShift(Point point)
+    {
+        if (Hit(point) is not (ScrollBarPart.BeforeThumb or ScrollBarPart.AfterThumb))
+        {
+            Press(point);
+            return;
+        }
+
+        pressed = ScrollBarPart.Thumb;
+        hot = ScrollBarPart.Thumb;
+        grabbedAt = ThumbLength / 2;
+        MoveTo(point);
+    }
+
     protected void MoveTo(Point point)
     {
         pointer = point;
@@ -499,7 +517,14 @@ public class PaletteScrollBar : Control
     {
         if (e.Button == MouseButtons.Left)
         {
-            Press(e.Location);
+            if (ModifierKeys.HasFlag(Keys.Shift))
+            {
+                PressWithShift(e.Location);
+            }
+            else
+            {
+                Press(e.Location);
+            }
         }
 
         base.OnMouseDown(e);
