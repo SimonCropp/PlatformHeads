@@ -88,7 +88,7 @@ public class PaletteScrollBarAccessibilityTests
         WithBar(async (element, bar) =>
         {
             List<int> moves = [];
-            bar.Scrolled += moves.Add;
+            bar.Scrolled += _ => moves.Add(_.Value);
             var found = Parts(element).Single(_ => _.Current.AutomationId == part);
             ((InvokePattern) found.GetCurrentPattern(InvokePattern.Pattern)).Invoke();
             await Assert.That(moves).IsEquivalentTo([expected]);
@@ -105,7 +105,7 @@ public class PaletteScrollBarAccessibilityTests
         WithBar(async (element, bar) =>
         {
             List<int> moves = [];
-            bar.Scrolled += moves.Add;
+            bar.Scrolled += _ => moves.Add(_.Value);
             var range = Range(element);
             range.SetValue(80);
             range.SetValue(12.4);

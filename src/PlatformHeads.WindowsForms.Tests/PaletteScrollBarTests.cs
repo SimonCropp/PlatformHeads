@@ -138,6 +138,56 @@ public class PaletteScrollBarTests
         bar.Release();
     }
 
+    // What moved it, an arrow or the track still a line or a page when cut short by the end.
+    [Test]
+    public async Task AMoveSaysWhatMadeIt()
+    {
+        using var bar = Bar(value: 30);
+        var moves = new List<ScrollMove>();
+        bar.Scrolled += moves.Add;
+
+        void Press(Point point)
+        {
+            bar.Press(point);
+            bar.Release();
+        }
+
+        var back = new Point(5, 3);
+        var on = new Point(5, bar.Height - 3);
+        var pageBack = new Point(5, bar.Width + 1);
+        var pageOn = new Point(5, bar.Height - bar.Width - 2);
+        Press(back);
+        Press(on);
+        Press(pageBack);
+        Press(pageOn);
+        bar.Apply(100, 20, 70);
+        Press(pageOn);
+        Press(on);
+        Press(pageOn);
+        bar.Apply(100, 20, 0);
+        Press(back);
+        bar.PressWithShift(pageOn);
+        bar.Release();
+        bar.Wheel(120);
+        bar.Apply(100, 20, 0);
+        bar.Press(new(5, bar.Width + 5));
+        bar.MoveTo(new(5, 10_000));
+        bar.Release();
+
+        List<ScrollMove> expected =
+        [
+            new(29, ScrollKind.LineBack),
+            new(30, ScrollKind.LineOn),
+            new(10, ScrollKind.PageBack),
+            new(30, ScrollKind.PageOn),
+            new(80, ScrollKind.PageOn),
+            new(80, ScrollKind.Position),
+            new(77, ScrollKind.Position),
+            new(80, ScrollKind.Position)
+        ];
+        await Assert.That(moves).IsEquivalentTo(expected, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+    }
+
     [Test]
     public async Task ShiftElsewhereIsAPress()
     {
@@ -324,7 +374,7 @@ public class PaletteScrollBarTests
     static List<int> Moves(TestScrollBar bar)
     {
         List<int> moves = [];
-        bar.Scrolled += moves.Add;
+        bar.Scrolled += _ => moves.Add(_.Value);
         return moves;
     }
 }

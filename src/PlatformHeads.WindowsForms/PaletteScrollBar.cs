@@ -30,9 +30,10 @@ public class PaletteScrollBar : Control
     ScrollBarAutomation? automation;
 
     /// <summary>
-    /// Raised when the user moves the bar, and not by <see cref="Apply"/>.
+    /// Raised when the user moves the bar, and not by <see cref="Apply"/>. A line or a page is said
+    /// to be one however near the end it stopped.
     /// </summary>
-    public event Action<int>? Scrolled;
+    public event Action<ScrollMove>? Scrolled;
 
     public PaletteScrollBar(Func<ScrollBarPalette> palette, Orientation orientation = Orientation.Vertical)
     {
@@ -297,7 +298,7 @@ public class PaletteScrollBar : Control
             {
                 var offset = Math.Clamp(Along(point) - grabbedAt - ArrowLength, 0, Travel);
                 // Rounded, so the last row is reached at the end of the track and not past it
-                Set((int) (((long) offset * MaxValue + Travel / 2) / Travel));
+                Set((int) (((long) offset * MaxValue + Travel / 2) / Travel), ScrollKind.Position);
             }
 
             Invalidate();
@@ -347,7 +348,7 @@ public class PaletteScrollBar : Control
         wheel -= delta * SmallChange * 3;
         var steps = wheel / SystemInformation.MouseWheelScrollDelta;
         wheel -= steps * SystemInformation.MouseWheelScrollDelta;
-        Set(Value + steps);
+        Set(Value + steps, ScrollKind.Position);
     }
 
     /// <summary>
@@ -396,21 +397,21 @@ public class PaletteScrollBar : Control
         switch (part)
         {
             case ScrollBarPart.BackArrow:
-                Set(Value - SmallChange);
+                Set(Value - SmallChange, ScrollKind.LineBack);
                 break;
             case ScrollBarPart.ForwardArrow:
-                Set(Value + SmallChange);
+                Set(Value + SmallChange, ScrollKind.LineOn);
                 break;
             case ScrollBarPart.BeforeThumb:
-                Set(Value - page);
+                Set(Value - page, ScrollKind.PageBack);
                 break;
             case ScrollBarPart.AfterThumb:
-                Set(Value + page);
+                Set(Value + page, ScrollKind.PageOn);
                 break;
         }
     }
 
-    void Set(int value)
+    void Set(int value, ScrollKind kind)
     {
         value = Math.Clamp(value, 0, MaxValue);
         if (Value == value)
@@ -421,7 +422,7 @@ public class PaletteScrollBar : Control
         Value = value;
         Invalidate();
         NotifyValue();
-        Scrolled?.Invoke(value);
+        Scrolled?.Invoke(new(value, kind));
     }
 
     /// <summary>
@@ -439,7 +440,7 @@ public class PaletteScrollBar : Control
     internal int PageSize => page;
 
     internal void MoveBy(int change) =>
-        Set(Value + change);
+        Set(Value + change, ScrollKind.Position);
 
     /// <summary>
     /// Where a part is on the control, and empty where it has no room.
