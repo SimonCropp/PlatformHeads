@@ -5,7 +5,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
-    <PackageVersion Include="ProjectDefaults" Version="1.0.194" />
+    <PackageVersion Include="ProjectDefaults" Version="1.0.195" />
     <PackageVersion Include="Tmds.DBus.Protocol" Version="0.95.2" />
     <PackageVersion Include="TUnit" Version="1.95.0" />
     <PackageVersion Include="Verify" Version="33.9.2" />
