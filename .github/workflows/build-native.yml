@@ -187,6 +187,27 @@ jobs:
           done
           exit $failed
 
+      # cmake/PlatformHeads.cmake links with -z relro -z now, so the GOT is read-only once the
+      # library has loaded. Nothing fails without them, so this is what notices them dropped or
+      # overridden, by an app's own link options or a change to the helper.
+      - name: Check full RELRO
+        run: |
+          headers=$(objdump -p "build/lib$LIBRARY.so")
+          failed=0
+          if ! echo "$headers" | awk '$1 == "RELRO" { found = 1 } END { exit !found }'; then
+            echo "::error::lib$LIBRARY.so has no RELRO segment"
+            failed=1
+          fi
+          # objdump prints the dynamic flags as numbers: DF_BIND_NOW is 0x8 of FLAGS and DF_1_NOW is
+          # 0x1 of FLAGS_1. ld writes both for -z now, and either makes the loader bind at load.
+          flags=$(echo "$headers" | awk '$1 == "FLAGS" { print $2 }')
+          flags1=$(echo "$headers" | awk '$1 == "FLAGS_1" { print $2 }')
+          if [ $(( (${flags:-0} & 0x8) | (${flags1:-0} & 0x1) )) -eq 0 ]; then
+            echo "::error::lib$LIBRARY.so binds lazily, so its GOT stays writable"
+            failed=1
+          fi
+          exit $failed
+
       # Laid out as it is in the repository, so the propose job can merge every artifact
       # straight into the checkout. Already stripped, inside the container that owns the build
       # directory.

@@ -172,11 +172,14 @@ function(platformheads_add_library name)
   # to be on the machine for this one to load at all, and a stock Ubuntu has neither of those
   # two. Ubuntu's own compiler passes this by default; the manylinux container the library is
   # built in for release does not.
+  #
+  # Full RELRO: every symbol is bound as the library loads and the GOT is then mapped read-only.
+  # With the lazy binding the container's linker gives by default, the GOT stays writable for the
+  # life of the process, so a memory bug anywhere in the library can overwrite a function's address
+  # there and redirect its next call. It also makes a symbol nothing provides fail the load, in
+  # the sample's run job and the apps' pixel tests, rather than the first call on a user's machine.
   if(UNIX AND NOT APPLE)
-    target_link_options(${name} PRIVATE LINKER:--as-needed)
-  endif()
-  if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    target_link_options(${name} PRIVATE LINKER:-z,relro,-z,now)
+    target_link_options(${name} PRIVATE LINKER:--as-needed LINKER:-z,relro,-z,now)
   endif()
 
   # The managed side probes for a bare name, so it is the same on every platform apart from the
