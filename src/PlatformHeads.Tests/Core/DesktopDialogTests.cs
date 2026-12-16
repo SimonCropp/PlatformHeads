@@ -85,7 +85,7 @@ public class DesktopDialogTests
     /// anything. Run by the <c>macos</c> job.
     /// </summary>
     [Test]
-    [RunOn(TUnit.Core.Enums.OS.MacOs)]
+    [RunOn(TUnit.Core.Enums.OS.MacOS)]
     public async Task TheScriptsCompile()
     {
         IReadOnlyList<string>[] scripts =

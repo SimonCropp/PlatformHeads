@@ -17,7 +17,7 @@ public class StatusItemTrayTests
     /// menu it was handed. Needs no status bar, so it runs on a CI runner.
     /// </summary>
     [Test]
-    [RunOn(TUnit.Core.Enums.OS.MacOs)]
+    [RunOn(TUnit.Core.Enums.OS.MacOS)]
     public async Task TheLibraryRebuildsTheMenuItWasHanded()
     {
         StatusItemLibrary.Use(Library);

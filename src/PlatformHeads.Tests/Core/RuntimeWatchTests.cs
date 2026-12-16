@@ -110,7 +110,7 @@ public class RuntimeWatchTests
     /// macOS's job read by bash, so the ubuntu job finds what only the macOS one runs.
     /// </summary>
     [Test]
-    [RunOn(TUnit.Core.Enums.OS.Linux | TUnit.Core.Enums.OS.MacOs)]
+    [RunOn(TUnit.Core.Enums.OS.Linux | TUnit.Core.Enums.OS.MacOS)]
     public async Task TheMacJobIsBash()
     {
         var info = new ProcessStartInfo("/bin/bash", ["-n", "-c", RuntimeWatch.Job])

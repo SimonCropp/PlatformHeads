@@ -3,7 +3,7 @@
 /// SIGTERM or SIGHUP it listens for by default would be ended by it as the app is. Not on Windows,
 /// where it registers nothing. One at a time, because a signal goes to every test's handler.
 /// </summary>
-[RunOn(TUnit.Core.Enums.OS.Linux | TUnit.Core.Enums.OS.MacOs)]
+[RunOn(TUnit.Core.Enums.OS.Linux | TUnit.Core.Enums.OS.MacOS)]
 [NotInParallel]
 [System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
 public class SessionEndSignalsTests

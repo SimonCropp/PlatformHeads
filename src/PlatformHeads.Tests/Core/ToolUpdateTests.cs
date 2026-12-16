@@ -131,7 +131,7 @@ public class ToolUpdateTests
     /// wrapped as <c>{ script; }</c>, and the script ends in <c>&amp;</c>, which made <c>&amp;;</c>.
     /// </summary>
     [Test]
-    [RunOn(TUnit.Core.Enums.OS.Linux | TUnit.Core.Enums.OS.MacOs)]
+    [RunOn(TUnit.Core.Enums.OS.Linux | TUnit.Core.Enums.OS.MacOS)]
     public async Task TheMacJobIsBash()
     {
         var info = new ProcessStartInfo("/bin/bash", ["-n", "-c", ToolUpdate.Job])
