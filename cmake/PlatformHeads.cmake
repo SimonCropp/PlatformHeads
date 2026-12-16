@@ -175,6 +175,9 @@ function(platformheads_add_library name)
   if(UNIX AND NOT APPLE)
     target_link_options(${name} PRIVATE LINKER:--as-needed)
   endif()
+  if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    target_link_options(${name} PRIVATE LINKER:-z,relro,-z,now)
+  endif()
 
   # The managed side probes for a bare name, so it is the same on every platform apart from the
   # platform's own prefix and extension.
