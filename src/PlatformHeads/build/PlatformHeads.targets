@@ -83,8 +83,14 @@
 
     GeneratePackageOnBuild is switched off for them. ProjectDefaults turns it on for every
     Release project, so each publish would otherwise also pack its head.
+
+    Version is passed on because a separate process does not inherit global properties. A build
+    given -p:Version, as a release from a tag is, otherwise published its heads at the version in
+    the project files, and that publish rebuilt the projects the heads share with the solution
+    into their own bin and obj. The package then bundled heads of the old version, and anything
+    built beside them found a shared assembly a version older than it was compiled against.
     -->
-    <Exec Command="dotnet publish &quot;%(_PlatformHead.FullPath)&quot; --configuration $(Configuration) --runtime %(_PlatformHead.Rid) --self-contained false --output &quot;$(PlatformHeadsStageDir)%(_PlatformHead.Rid)&quot; -p:GeneratePackageOnBuild=false"
+    <Exec Command="dotnet publish &quot;%(_PlatformHead.FullPath)&quot; --configuration $(Configuration) --runtime %(_PlatformHead.Rid) --self-contained false --output &quot;$(PlatformHeadsStageDir)%(_PlatformHead.Rid)&quot; -p:GeneratePackageOnBuild=false -p:Version=$(Version)"
           StandardOutputImportance="low" />
 
     <!--
