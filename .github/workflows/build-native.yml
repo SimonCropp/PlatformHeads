@@ -50,7 +50,7 @@ on:
         type: string
         default: ''
       mac-runtimes:
-        description: The runtimes folder of the head that loads the macOS library.
+        description: The runtimes folder of the head that loads the macOS library. Needed with swift-package.
         type: string
         default: ''
       mac-libraries:
@@ -246,6 +246,26 @@ jobs:
       RUNTIMES: ${{ inputs.mac-runtimes }}
       MORE: ${{ inputs.mac-libraries }}
     steps:
+      # First, before a build that takes minutes. swift-package is what turns this job on, and
+      # nothing made mac-runtimes come with it: left out, the collect step would put the library
+      # in artifacts//<rid>/native, a folder named for nothing, and the pull request, which adds
+      # only the folders it is given, would be opened without it or not at all, by a run that
+      # was green. The same goes for a line of mac-libraries that names a library and no folder.
+      - name: Check each library has a runtimes folder
+        run: |
+          missing=0
+          if [ -z "$RUNTIMES" ]; then
+            echo "::error::swift-package is given and mac-runtimes is not, so lib$LIBRARY.dylib has no head to be committed in."
+            missing=1
+          fi
+          while read -r library runtimes; do
+            if [ -n "$library" ] && [ -z "$runtimes" ]; then
+              echo "::error::mac-libraries names $library and no runtimes folder after it."
+              missing=1
+            fi
+          done <<< "$MORE"
+          exit $missing
+
       - name: Checkout
         uses: actions/checkout@v7
 
