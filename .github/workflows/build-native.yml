@@ -22,6 +22,12 @@ name: Build native
 # A Swift package can make more than one library, such as a tray's beside a window's, and
 # mac-libraries collects the others from the same build, each into the head that loads it.
 #
+# An app with a head for one of the two leaves the other's inputs out: with no linux-runtimes
+# there is no Linux build, as with no swift-package there is no macOS one, and the pull request
+# is made of what the other built. Lode, which draws with WinForms and AppKit and has nothing for
+# Linux, had no way to call this: the Linux job ran whatever it was given, failed for want of a
+# CMake project, and the pull request waited on it.
+#
 # The binaries are committed and not built during a normal build, so that a plain dotnet build
 # produces a shippable package on any machine and contributors never need a C++ toolchain.
 on:
@@ -36,9 +42,9 @@ on:
         type: string
         default: native
       linux-runtimes:
-        description: The runtimes folder of the head that loads the Linux library, where it is committed as <rid>/native/lib<name>.so.
+        description: The runtimes folder of the head that loads the Linux library, where it is committed as <rid>/native/lib<name>.so. Empty for an app with no Linux head.
         type: string
-        required: true
+        default: ''
       swift-package:
         description: The folder of the Swift package the macOS library is built from. Empty for an app with no macOS head.
         type: string
@@ -77,6 +83,7 @@ on:
 jobs:
   linux:
     name: ${{ matrix.rid }}
+    if: inputs.linux-runtimes != ''
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     strategy:
@@ -322,11 +329,13 @@ jobs:
     needs: [linux, macos]
     # Branches only. Never on pull_request, which would mean opening a pull request from one,
     # and never on a tag: a tag checkout is a detached HEAD with no base branch to target.
-    # A macOS job that was skipped, for an app with no macOS head, is not one that failed.
+    # A job that was skipped, for an app with no head for that platform, is not one that failed,
+    # and with both skipped there is nothing to propose.
     if: >-
       !cancelled() &&
-      needs.linux.result == 'success' &&
+      (needs.linux.result == 'success' || needs.linux.result == 'skipped') &&
       (needs.macos.result == 'success' || needs.macos.result == 'skipped') &&
+      (needs.linux.result == 'success' || needs.macos.result == 'success') &&
       inputs.propose &&
       github.event_name != 'pull_request' &&
       startsWith(github.ref, 'refs/heads/')
