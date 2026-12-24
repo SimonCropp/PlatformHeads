@@ -202,6 +202,8 @@ jobs:
       mac-runtimes: src/MyApp.Native/runtimes
 ```
 
+An app with a head for only one of the two leaves the other's inputs out: without `linux-runtimes` no Linux library is built, and without `swift-package` no macOS one. `mac-runtimes` has to come with `swift-package`, and the macOS build fails at its first step without it.
+
 The Linux library is built in a `manylinux_2_28` container, so it needs no glibc newer than 2.28. To build it the same way by hand, from an app's repository root:
 
 ```bash

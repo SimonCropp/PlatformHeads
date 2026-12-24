@@ -49,6 +49,61 @@ public class CollectStepTests
     }
 
     /// <summary>
+    /// The job's first step. swift-package is what turns the job on, so mac-runtimes can be left
+    /// out beside it, and a line of mac-libraries can name a library and no folder: either is a
+    /// library the collect step would put in a folder named for nothing, which no pull request
+    /// takes.
+    /// </summary>
+    [Test]
+    [Arguments("src/MyApp.Native/runtimes", "", 0, "")]
+    [Arguments("src/MyApp.Native/runtimes", "myapp_tray src/MyApp.Tray/runtimes", 0, "")]
+    [Arguments("", "", 1, "swift-package is given and mac-runtimes is not, so libmyapp_ui.dylib has no head to be committed in.")]
+    [Arguments("src/MyApp.Native/runtimes", "myapp_tray", 1, "mac-libraries names myapp_tray and no runtimes folder after it.")]
+    [Arguments("src/MyApp.Native/runtimes", "myapp_tray src/MyApp.Tray/runtimes\nmyapp_agent", 1, "mac-libraries names myapp_agent and no runtimes folder after it.")]
+    // Both are said by the one run, and not the second only once the first is put right.
+    [Arguments("", "myapp_tray", 1, "mac-libraries names myapp_tray and no runtimes folder after it.")]
+    public async Task EachLibraryNeedsARuntimesFolder(string runtimes, string more, int expected, string said)
+    {
+        var bash = Bash.Find();
+        if (bash is null)
+        {
+            Skip.Test("No bash to run the step with.");
+        }
+
+        var directory = Directory.CreateTempSubdirectory("PlatformHeads.Tests").FullName;
+        try
+        {
+            var script = new StringBuilder();
+            script.Append("export LIBRARY=myapp_ui\n");
+            script.Append($"export RUNTIMES='{runtimes}'\n");
+            script.Append($"export MORE='{more}'\n");
+            script.Append(string.Join('\n', WorkflowFile.Block(["name: osx", "- name: Check each library has a runtimes folder"], "run: |")));
+            script.Append('\n');
+
+            var result = await Bash.Run(bash, script.ToString(), directory);
+
+            await Assert.That(result.ExitCode).IsEqualTo(expected).Because(result.Output);
+            if (said.Length == 0)
+            {
+                await Assert.That(result.Output).DoesNotContain("::error::");
+            }
+            else
+            {
+                await Assert.That(result.Output).Contains(said);
+            }
+
+            if (runtimes.Length == 0)
+            {
+                await Assert.That(result.Output).Contains("mac-runtimes is not");
+            }
+        }
+        finally
+        {
+            Directory.Delete(directory, true);
+        }
+    }
+
+    /// <summary>
     /// The propose job's paths step, which is what puts the further libraries' folders in the
     /// pull request.
     /// </summary>
